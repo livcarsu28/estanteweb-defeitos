@@ -23,13 +23,45 @@ public class LivroRepository {
     }
 
     public List<Livro> listarOrdenadoPor(String coluna) {
-        String sql = "SELECT * FROM livro";
+        return buscar(null, null, null, null, null, coluna);
+    }
 
-        if (coluna != null && COLUNAS_PERMITIDAS.contains(coluna)) {
-            sql = sql + " ORDER BY " + coluna;
+    public List<Livro> buscar(String busca, String autor, Integer ano,
+            java.math.BigDecimal precoMin, java.math.BigDecimal precoMax, String ordem) {
+        StringBuilder sql = new StringBuilder("SELECT * FROM livro WHERE 1=1");
+        List<Object> parametros = new ArrayList<>();
+        if (busca != null && !busca.isBlank()) {
+            sql.append(" AND (LOWER(titulo) LIKE LOWER(?) ESCAPE '!' OR LOWER(autor) LIKE LOWER(?) ESCAPE '!')");
+            String termo = padraoBusca(busca);
+            parametros.add(termo);
+            parametros.add(termo);
         }
+        if (autor != null && !autor.isBlank()) {
+            sql.append(" AND LOWER(autor) LIKE LOWER(?) ESCAPE '!'");
+            parametros.add(padraoBusca(autor));
+        }
+        if (ano != null) {
+            sql.append(" AND ano = ?");
+            parametros.add(ano);
+        }
+        if (precoMin != null) {
+            sql.append(" AND preco >= ?");
+            parametros.add(precoMin);
+        }
+        if (precoMax != null) {
+            sql.append(" AND preco <= ?");
+            parametros.add(precoMax);
+        }
+        if (ordem != null && COLUNAS_PERMITIDAS.contains(ordem)) {
+            sql.append(" ORDER BY ").append(ordem).append(", id");
+        } else {
+            sql.append(" ORDER BY id");
+        }
+        return deLinhas(jdbcTemplate.queryForList(sql.toString(), parametros.toArray()));
+    }
 
-        return deLinhas(jdbcTemplate.queryForList(sql));
+    private String padraoBusca(String texto) {
+        return "%" + texto.trim().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
     }
 
     public Livro buscarPorId(Long id) {
