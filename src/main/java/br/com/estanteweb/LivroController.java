@@ -24,8 +24,33 @@ public class LivroController {
     }
 
     @GetMapping("/livros/html")
-    public String listarHtml(@RequestParam(required = false) String ordem, Model model) {
-        model.addAttribute("livros", repositorio.listarOrdenadoPor(ordem));
+    public String listarHtml(
+            @RequestParam(defaultValue="") String busca,
+            @RequestParam(defaultValue="") String autor,
+            @RequestParam(defaultValue="") String ano,
+            @RequestParam(defaultValue="") String precoMin,
+            @RequestParam(defaultValue="") String precoMax,
+            @RequestParam(defaultValue="") String ordem, Model model) {
+        model.addAttribute("busca", busca);
+        model.addAttribute("autor", autor);
+        model.addAttribute("ano", ano);
+        model.addAttribute("precoMin", precoMin);
+        model.addAttribute("precoMax", precoMax);
+        model.addAttribute("ordem", ordem);
+        try {
+            Integer anoFiltro = ano.isBlank() ? null : Integer.valueOf(ano.trim());
+            java.math.BigDecimal minimo = precoMin.isBlank() ? null : new java.math.BigDecimal(precoMin.trim());
+            java.math.BigDecimal maximo = precoMax.isBlank() ? null : new java.math.BigDecimal(precoMax.trim());
+            if ((anoFiltro != null && anoFiltro <= 0) || (minimo != null && minimo.signum() < 0)
+                    || (maximo != null && maximo.signum() < 0)
+                    || (minimo != null && maximo != null && minimo.compareTo(maximo) > 0)) {
+                throw new IllegalArgumentException();
+            }
+            model.addAttribute("livros", repositorio.buscar(busca, autor, anoFiltro, minimo, maximo, ordem));
+        } catch (IllegalArgumentException e) {
+            model.addAttribute("erro", "Informe um ano positivo e preços válidos. O preço mínimo não pode superar o máximo.");
+            model.addAttribute("livros", java.util.List.of());
+        }
         return "livros";
     }
 
