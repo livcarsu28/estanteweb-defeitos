@@ -67,4 +67,8 @@ Depois reinicie a aplicação.
 | `/sugestoes` | POST | grava sugestão | público |
 | `/login` | GET | formulário | público |
 | `/login` | POST | autentica | público |
-| `/logout` | GET | encerra a sessão | público |
+| `/logout` | POST | encerra a sessão | público |
+
+## Busca e filtragem
+
+O acervo permite busca parcial por título ou autor, filtros por autor, ano e intervalo de preços, além de ordenação. Os filtros podem ser combinados e as consultas usam parâmetros JDBC. Consulte `BUSCA-E-FILTRAGEM.md` para o roteiro de testes.
